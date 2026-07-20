@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:int="http://www.springframework.org/schema/integration"
+       xmlns:int-file="http://www.springframework.org/schema/integration/file"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+
+       xsi:schemaLocation="
+       http://www.springframework.org/schema/beans
+       https://www.springframework.org/schema/beans/spring-beans.xsd
+
+       http://www.springframework.org/schema/integration
+       https://www.springframework.org/schema/integration/spring-integration.xsd
+
+       http://www.springframework.org/schema/integration/file
+       https://www.springframework.org/schema/integration/file/spring-integration-file.xsd">
+
+    <int:channel id="fileInputChannel"/>
+    <int:channel id="validFileChannel"/>
+    <int:channel id="rejectChannel"/>
+    <int:channel id="txtChannel"/>
+    <int:channel id="csvChannel"/>
+    <int:channel id="otherChannel"/>
+
+    <int-file:inbound-channel-adapter
+            id="fileInboundAdapter"
+            directory="data/input"
+            channel="fileInputChannel">
+
+        <int:poller fixed-delay="3000"/>
+
+    </int-file:inbound-channel-adapter>
+
+    <int:filter
+            input-channel="fileInputChannel"
+            output-channel="validFileChannel"
+            discard-channel="rejectChannel"
+            expression="payload.length() &lt;= 209715200"/>
+    
+
+    <int:router
+            input-channel="validFileChannel"
+            expression="payload.name.substring(payload.name.lastIndexOf('.') + 1)">
+
+        <int:mapping value="txt" channel="txtChannel"/>
+        <int:mapping value="csv" channel="csvChannel"/>
+        <int:mapping value="other" channel="otherChannel"/>
+
+    </int:router>
+
+</beans>
